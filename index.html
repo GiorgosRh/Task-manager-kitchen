@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Helios & Ella — Kitchen Task Manager</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --ink: #060604;
+  --ink2: #0e0d09;
+  --gold: #b8962e;
+  --gold2: #d4af55;
+  --smoke: #2a2520;
+  --ash: #4a4438;
+  --fog: #8a7e6e;
+  --paper: #f5f0e8;
+  --green: #4caf7d;
+  --red: #ef4444;
+  --amber: #f59e0b;
+}
+
+body {
+  font-family: 'DM Sans', sans-serif;
+  background: var(--ink);
+  color: var(--paper);
+  min-height: 100vh;
+  font-weight: 300;
+}
+
+/* ── TOPBAR ── */
+.topbar {
+  position: sticky; top: 0; z-index: 100;
+  background: rgba(6,6,4,.96);
+  backdrop-filter: blur(20px);
+  border-bottom: 1px solid #ffffff08;
+  padding: 0 24px; height: 54px;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.topbar-brand {
+  font-family: 'Playfair Display', serif;
+  font-size: 15px; color: var(--gold2); letter-spacing: 1px;
+}
+.topbar-div { width: 1px; height: 18px; background: var(--smoke); }
+.topbar-sub { font-size: 10px; letter-spacing: 3px; color: var(--ash); text-transform: uppercase; }
+.topbar-left { display: flex; align-items: center; gap: 16px; }
+.topbar-right { display: flex; align-items: center; gap: 12px; }
+
+/* BitChef sync indicator */
+.sync-badge {
+  display: flex; align-items: center; gap: 6px;
+  font-size: 10px; letter-spacing: 1px; color: var(--ash);
+  border: 1px solid var(--smoke);
+  padding: 4px 10px;
+}
+.sync-dot {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: var(--ash);
+  transition: background .3s;
+}
+.sync-dot.live { background: var(--green); box-shadow: 0 0 6px #4caf7d88; animation: blink 3s ease-in-out infinite; }
+.sync-dot.error { background: var(--red); }
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:.3} }
+
+/* ── HERO ── */
+.hero {
+  padding: 48px 24px 32px;
+  max-width: 860px; margin: 0 auto;
+}
+.hero-eyebrow {
+  display: flex; align-items: center; gap: 10px; margin-bottom: 16px;
+}
+.eyebrow-line { width: 28px; height: 1px; background: linear-gradient(to right, var(--gold), transparent); }
+.eyebrow-text { font-size: 9px; letter-spacing: 5px; color: var(--gold); text-transform: uppercase; }
+.hero h1 {
+  font-family: 'Playfair Display', serif;
+  font-size: clamp(28px, 6vw, 52px);
+  font-weight: 400; line-height: 1.1; color: var(--paper);
+}
+.hero h1 em { font-style: italic; color: var(--gold2); }
+.hero-sub {
+  font-size: 12px; color: var(--fog); margin-top: 12px;
+  letter-spacing: .5px; line-height: 1.7; max-width: 440px;
+}
+
+/* BitChef link banner */
+.bitchef-banner {
+  margin: 24px 24px 0;
+  max-width: 812px; margin-left: auto; margin-right: auto;
+  border: 1px solid var(--smoke);
+  border-left: 3px solid var(--gold);
+  background: var(--ink2);
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 16px 20px;
+  gap: 16px;
+}
+.banner-left { display: flex; align-items: center; gap: 14px; }
+.banner-icon { font-size: 24px; }
+.banner-title {
+  font-family: 'Playfair Display', serif;
+  font-size: 15px; color: var(--gold2);
+}
+.banner-sub { font-size: 10px; color: var(--ash); letter-spacing: 1px; margin-top: 2px; }
+.banner-link {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 11px; color: var(--gold2); letter-spacing: 1px;
+  border: 1px solid var(--smoke);
+  padding: 6px 14px; text-decoration: none;
+  transition: border-color .2s, color .2s;
+  white-space: nowrap;
+}
+.banner-link:hover { border-color: var(--gold); color: var(--gold); }
+
+/* ── CONTROLS ── */
+.controls {
+  padding: 28px 24px 0;
+  max-width: 860px; margin: 0 auto;
+  display: flex; gap: 8px; align-items: center; flex-wrap: wrap;
+}
+.ctrl-label { font-size: 9px; letter-spacing: 3px; color: var(--ash); text-transform: uppercase; margin-right: 4px; }
+.ctrl-btn {
+  font-family: 'DM Sans', sans-serif;
+  font-size: 10px; letter-spacing: 2px; text-transform: uppercase;
+  padding: 7px 14px; border: 1px solid var(--smoke);
+  background: var(--ink2); color: var(--ash);
+  cursor: pointer; transition: all .15s;
+}
+.ctrl-btn:hover { border-color: var(--ash); color: var(--paper); }
+.ctrl-btn.active { border-color: var(--gold); color: var(--gold2); background: #1a160a; }
+
+/* ── GRID ── */
+.grid {
+  padding: 20px 24px 60px;
+  max-width: 860px; margin: 0 auto;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 10px;
+}
+
+/* ── DAY CARD ── */
+.day-card {
+  background: var(--ink2);
+  border: 1px solid var(--smoke);
+  transition: border-color .2s;
+}
+.day-card.today { border-color: var(--gold); }
+.day-header {
+  padding: 14px 16px 12px;
+  border-bottom: 1px solid var(--smoke);
+  display: flex; align-items: center; justify-content: space-between;
+}
+.day-flag { font-size: 20px; }
+.day-name {
+  font-family: 'Playfair Display', serif;
+  font-size: 14px; color: var(--paper);
+}
+.day-theme { font-size: 9px; color: var(--ash); letter-spacing: 1px; margin-top: 2px; }
+.day-badge {
+  font-size: 9px; letter-spacing: 1px;
+  padding: 3px 8px; border: 1px solid var(--smoke);
+  color: var(--ash);
+}
+.day-badge.done { border-color: #4caf7d44; color: var(--green); }
+.day-badge.pending { border-color: #f59e0b44; color: var(--amber); }
+
+/* Shifts inside card */
+.shift-list { padding: 8px 0; }
+.shift-item {
+  padding: 8px 16px;
+  border-bottom: 1px solid #ffffff04;
+  display: flex; align-items: center; justify-content: space-between;
+  cursor: pointer; transition: background .1s;
+}
+.shift-item:last-child { border-bottom: none; }
+.shift-item:hover { background: #ffffff04; }
+.shift-label { font-size: 11px; color: var(--fog); display: flex; align-items: center; gap: 8px; }
+.shift-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--smoke); flex-shrink: 0; }
+.shift-dot.has-tasks { background: var(--gold); }
+.shift-dot.all-done { background: var(--green); }
+.shift-count { font-size: 10px; color: var(--ash); }
+
+/* worker list (expanded) */
+.worker-list { padding: 4px 16px 8px 28px; display: none; }
+.worker-list.open { display: block; }
+.worker-row {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 4px 0; border-bottom: 1px solid #ffffff04;
+}
+.worker-row:last-child { border-bottom: none; }
+.worker-name { font-size: 11px; color: var(--fog); display: flex; align-items: center; gap: 6px; }
+.w-avatar {
+  width: 18px; height: 18px; border-radius: 50%;
+  background: var(--smoke); font-size: 8px;
+  display: flex; align-items: center; justify-content: center;
+  color: var(--fog); font-weight: 600;
+}
+.worker-count { font-size: 10px; color: var(--ash); }
+.worker-count.pending { color: var(--amber); }
+
+/* progress bar */
+.day-progress {
+  height: 2px; background: var(--smoke);
+}
+.day-progress-fill {
+  height: 100%; background: var(--gold);
+  transition: width .4s;
+}
+.day-progress-fill.done { background: var(--green); }
+
+/* empty / loading states */
+.state-msg {
+  text-align: center; padding: 48px 20px;
+  color: var(--ash); grid-column: 1/-1;
+}
+.state-msg h3 {
+  font-family: 'Playfair Display', serif;
+  font-size: 18px; color: var(--fog); margin-bottom: 8px;
+}
+.state-msg p { font-size: 12px; line-height: 1.7; }
+
+/* ── FOOTER ── */
+footer {
+  border-top: 1px solid var(--smoke);
+  padding: 24px; text-align: center;
+}
+.footer-meta { font-size: 9px; letter-spacing: 3px; color: var(--smoke); text-transform: uppercase; }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-left">
+    <div class="topbar-brand">Helios &amp; Ella</div>
+    <div class="topbar-div"></div>
+    <div class="topbar-sub">Task Manager</div>
+  </div>
+  <div class="topbar-right">
+    <div class="sync-badge">
+      <div class="sync-dot" id="syncDot"></div>
+      <span id="syncLabel">BitChef</span>
+    </div>
+  </div>
+</header>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-eyebrow">
+    <div class="eyebrow-line"></div>
+    <div class="eyebrow-text">Sunwing Family Resorts · Rhodes · 2026</div>
+  </div>
+  <h1>Kitchen<br/><em>Task Manager</em></h1>
+  <p class="hero-sub">Εβδομαδιαία επισκόπηση βαρδιών και εργασιών — συγχρονισμένη με την εφαρμογή BitChef σε πραγματικό χρόνο.</p>
+</section>
+
+<!-- BITCHEF BANNER -->
+<div class="bitchef-banner">
+  <div class="banner-left">
+    <div class="banner-icon">📱</div>
+    <div>
+      <div class="banner-title">BitChef Mobile App</div>
+      <div class="banner-sub">Η κύρια εφαρμογή διαχείρισης — ανάθεση εργασιών & ενημέρωση από το κινητό</div>
+    </div>
+  </div>
+  <a href="https://github.com/GiorgosRh/BitChef" target="_blank" rel="noopener" class="banner-link">
+    GitHub ↗
+  </a>
+</div>
+
+<!-- CONTROLS -->
+<div class="controls">
+  <span class="ctrl-label">Βάρδια</span>
+  <button class="ctrl-btn active" data-svc="all" onclick="setFilter('all')">Όλες</button>
+  <button class="ctrl-btn" data-svc="breakfast" onclick="setFilter('breakfast')">☀️ Πρωινό</button>
+  <button class="ctrl-btn" data-svc="lunch" onclick="setFilter('lunch')">🌤 Γεύμα</button>
+  <button class="ctrl-btn" data-svc="dinner" onclick="setFilter('dinner')">🌙 Δείπνο</button>
+</div>
+
+<!-- GRID -->
+<div class="grid" id="grid"></div>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-meta">Helios &amp; Ella · Sunwing Family Resorts · F&amp;B Operations · Rhodes 2026</div>
+</footer>
+
+<script>
+const API_BASE = 'https://helioskitch-mpdj7fvp.manus.space';
+
+const DAYS = [
+  { key:'mon', label:'Δευτέρα',   flag:'🇬🇷', theme:'Greek Buffet',        js:1 },
+  { key:'tue', label:'Τρίτη',     flag:'🌮',  theme:'South American Buffet', js:2 },
+  { key:'wed', label:'Τετάρτη',   flag:'🌍',  theme:'International Buffet',  js:3 },
+  { key:'thu', label:'Πέμπτη',    flag:'🥢',  theme:'Asian Buffet',          js:4 },
+  { key:'fri', label:'Παρασκευή', flag:'🔥',  theme:'BBQ Buffet',            js:5 },
+  { key:'sat', label:'Σάββατο',   flag:'🫏', theme:'Rhodian Buffet',        js:6 },
+  { key:'sun', label:'Κυριακή',   flag:'🇮🇹', theme:'Italian Buffet',       js:0 },
+];
+const SERVICES = [
+  { key:'breakfast', label:'☀️ Πρωινό' },
+  { key:'lunch',     label:'🌤 Γεύμα' },
+  { key:'dinner',    label:'🌙 Δείπνο' },
+];
+
+let state = { workers: [], shiftTasks: {} };
+let filterSvc = 'all';
+let expanded = {};
+const todayJs = new Date().getDay();
+
+/* ── SYNC ── */
+function setSyncStatus(status) {
+  const dot = document.getElementById('syncDot');
+  const lbl = document.getElementById('syncLabel');
+  dot.className = 'sync-dot' + (status === 'live' ? ' live' : status === 'error' ? ' error' : '');
+  lbl.textContent = status === 'live' ? 'BitChef · LIVE' : status === 'error' ? 'BitChef · Offline' : 'BitChef · …';
+}
+
+function load() {
+  setSyncStatus('loading');
+  // Load from localStorage first
+  try {
+    const cached = JSON.parse(localStorage.getItem('he_ktm_cache'));
+    if (cached) { state = cached; render(); }
+  } catch {}
+  // Fetch from BitChef API
+  fetch(API_BASE + '/api/kitchen')
+    .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+    .then(d => {
+      if (d.workers) state.workers = d.workers;
+      if (d.shiftTasks) state.shiftTasks = d.shiftTasks;
+      try { localStorage.setItem('he_ktm_cache', JSON.stringify(state)); } catch {}
+      setSyncStatus('live');
+      render();
+    })
+    .catch(() => { setSyncStatus('error'); render(); });
+}
+
+/* ── FILTER ── */
+function setFilter(svc) {
+  filterSvc = svc;
+  document.querySelectorAll('.ctrl-btn[data-svc]').forEach(b =>
+    b.classList.toggle('active', b.dataset.svc === svc));
+  render();
+}
+
+function toggleShift(key) {
+  expanded[key] = !expanded[key];
+  render();
+}
+
+/* ── STATS ── */
+function shiftStats(day, svc) {
+  const k = day + '_' + svc;
+  const m = state.shiftTasks[k] || {};
+  let total = 0, done = 0;
+  state.workers.forEach(w => {
+    const tasks = m[w.id] || [];
+    total += tasks.length;
+    done  += tasks.filter(t => t.done).length;
+  });
+  return { total, done, pending: total - done };
+}
+
+/* ── RENDER ── */
+function render() {
+  const svcs = filterSvc === 'all' ? SERVICES : SERVICES.filter(s => s.key === filterSvc);
+  const grid = document.getElementById('grid');
+
+  if (!state.workers.length && !Object.keys(state.shiftTasks).length) {
+    grid.innerHTML = `<div class="state-msg">
+      <h3>Δεν υπάρχουν δεδομένα</h3>
+      <p>Χρησιμοποίησε την εφαρμογή <strong>BitChef</strong> για να προσθέσεις εργαζόμενους και εργασίες.</p>
+    </div>`;
+    return;
+  }
+
+  let html = '';
+  DAYS.forEach(d => {
+    const isToday = d.js === todayJs;
+    let dayTotal = 0, dayDone = 0;
+    let shiftsHtml = '';
+
+    svcs.forEach(s => {
+      const k = d.key + '_' + s.key;
+      const st = shiftStats(d.key, s.key);
+      dayTotal += st.total;
+      dayDone  += st.done;
+      const pct = st.total ? Math.round(st.done / st.total * 100) : 0;
+      const dotCls = st.total === 0 ? '' : st.pending === 0 ? 'all-done' : 'has-tasks';
+      const isOpen = !!expanded[k];
+
+      let workersHtml = '';
+      if (state.workers.length) {
+        const m = state.shiftTasks[k] || {};
+        state.workers.forEach(w => {
+          const tasks = m[w.id] || [];
+          if (!tasks.length) return;
+          const wDone = tasks.filter(t => t.done).length;
+          const initials = w.name.split(' ').map(p => p[0]).join('').slice(0,2).toUpperCase();
+          workersHtml += `
+            <div class="worker-row">
+              <div class="worker-name">
+                <div class="w-avatar">${initials}</div>
+                ${w.name}
+              </div>
+              <div class="worker-count ${wDone < tasks.length ? 'pending' : ''}">${wDone}/${tasks.length}</div>
+            </div>`;
+        });
+      }
+
+      shiftsHtml += `
+        <div class="shift-item" onclick="toggleShift('${k}')">
+          <div class="shift-label">
+            <div class="shift-dot ${dotCls}"></div>
+            ${s.label}
+          </div>
+          <div class="shift-count">${st.total === 0 ? '—' : st.done + '/' + st.total} ${isOpen ? '▲' : '▼'}</div>
+        </div>
+        <div class="worker-list ${isOpen ? 'open' : ''}">
+          ${workersHtml || '<div style="font-size:10px;color:var(--ash);padding:4px 0;">Κανένας εργαζόμενος</div>'}
+        </div>`;
+    });
+
+    const dayPending = dayTotal - dayDone;
+    const pct = dayTotal ? Math.round(dayDone / dayTotal * 100) : 0;
+    const badgeCls = dayTotal === 0 ? '' : dayPending === 0 ? 'done' : 'pending';
+    const badgeText = dayTotal === 0 ? 'Κενή' : dayPending === 0 ? '✓ Έτοιμο' : dayPending + ' εκκρεμείς';
+
+    html += `
+      <div class="day-card ${isToday ? 'today' : ''}">
+        <div class="day-header">
+          <div>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <span class="day-flag">${d.flag}</span>
+              <div>
+                <div class="day-name">${d.label}</div>
+                <div class="day-theme">${d.theme}</div>
+              </div>
+            </div>
+          </div>
+          <div class="day-badge ${badgeCls}">${badgeText}</div>
+        </div>
+        <div class="day-progress">
+          <div class="day-progress-fill ${dayPending === 0 && dayTotal > 0 ? 'done' : ''}" style="width:${pct}%"></div>
+        </div>
+        <div class="shift-list">${shiftsHtml}</div>
+      </div>`;
+  });
+
+  grid.innerHTML = html;
+}
+
+/* ── INIT ── */
+load();
+// Auto-refresh every 30s
+setInterval(load, 30000);
+</script>
+</body>
+</html>
